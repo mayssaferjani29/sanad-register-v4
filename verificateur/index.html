@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sanad · Registre du témoin</title>
+<style>
+  /* Same palette and shapes as the Sanad team-leader app (cheffe/appli-android, Ecrans.kt). */
+  :root { --fond:#F4F7F2; --vertFonce:#2E5E3A; --vert:#3B6D11; --vertTexte:#27500A; --vertClair:#EAF3DE;
+    --rouge:#A32D2D; --rougeClair:#FCEBEB; --ambre:#854F0B; --ambreClair:#FAEEDA; --gris:#5F5E5A;
+    --grisClair:#ECEAE4; --texte:#1F2A2E; --texte2:#4A5A4E; --bordure:#DDE3D8; --segment:#E4EADF; }
+  * { box-sizing:border-box; min-width:0; }
+  body { margin:0; background:var(--fond); color:var(--texte); font:16px/1.5 "Segoe UI", Roboto, "Noto Sans Arabic", Tahoma, sans-serif; }
+  .page { max-width:760px; margin:0 auto; padding:16px 16px 60px; }
+  .entete { display:flex; align-items:center; gap:12px; margin:8px 0 18px; }
+  .logo { width:44px; height:44px; flex:none; border-radius:12px; background:var(--vertFonce); color:#fff; display:grid; place-items:center; font-size:22px; font-weight:700; }
+  .entete h1 { margin:0; font-size:22px; line-height:1.2; }
+  .entete p { margin:2px 0 0; color:var(--texte2); font-size:14px; }
+  .segment { display:flex; background:var(--segment); border-radius:14px; padding:4px; margin-inline-start:auto; flex:none; }
+  .segment button { border:0; background:transparent; font:inherit; font-size:15px; padding:8px 16px; border-radius:10px; color:var(--texte); cursor:pointer; }
+  .segment button.actif { background:#fff; font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.08); }
+  .carte { background:#fff; border:1px solid var(--bordure); border-radius:20px; padding:16px; margin-bottom:14px; }
+  .carte h2 { margin:0 0 12px; font-size:17px; }
+  .grille { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:8px; }
+  .btn { font:inherit; font-size:15px; min-height:48px; padding:10px 14px; border-radius:16px; cursor:pointer; border:1.5px solid var(--vertFonce); background:#fff; color:var(--vertFonce); font-weight:600; text-align:center; }
+  .btn.plein { background:var(--vertFonce); color:#fff; }
+  .btn.large { width:100%; min-height:54px; font-size:17px; }
+  .btn:disabled { opacity:.4; cursor:not-allowed; }
+  .rangee { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+  .rangee > * { flex:1 1 160px; }
+  .note { color:var(--texte2); font-size:14px; margin:8px 0 0; }
+  .case { display:flex; gap:8px; align-items:center; font-size:14px; color:var(--texte2); margin-top:8px; }
+  textarea, input[type=text] { width:100%; font:12px/1.4 ui-monospace, Consolas, monospace; border:1px solid var(--bordure); border-radius:12px; padding:10px; background:#fbfcfa; direction:ltr; text-align:left; }
+  textarea { height:120px; margin-top:8px; }
+  details summary { cursor:pointer; color:var(--vertFonce); font-weight:600; font-size:14px; margin-top:10px; }
+  .empreinte { font-family:ui-monospace, Consolas, monospace; background:var(--vertClair); color:var(--vertTexte); padding:1px 6px; border-radius:6px; direction:ltr; unicode-bidi:isolate; }
+  .etat { border-radius:20px; padding:16px; margin-bottom:14px; }
+  .etat.ok { background:var(--vertClair); color:var(--vertTexte); }
+  .etat.ko { background:var(--rougeClair); color:var(--rouge); }
+  .etat.avert { background:var(--ambreClair); color:var(--ambre); }
+  .etat h3 { margin:0 0 4px; font-size:19px; }
+  .etat p { margin:0 0 10px; color:var(--texte); }
+  .verif { list-style:none; margin:0; padding:0; }
+  .verif li { display:flex; gap:10px; align-items:flex-start; padding:7px 0; color:var(--texte); border-top:1px solid rgba(0,0,0,.06); }
+  .ico { flex:none; width:22px; text-align:center; font-weight:700; }
+  .ico.ok { color:var(--vert); } .ico.ko { color:var(--rouge); } .ico.avert { color:var(--ambre); }
+  .evts { display:grid; gap:14px; }
+  .evt { border-radius:20px; overflow:hidden; border:1px solid var(--bordure); background:#fff; }
+  .evt .haut { background:var(--rouge); color:#fff; padding:16px; display:flex; gap:14px; align-items:center; }
+  .evt .haut.test { background:var(--gris); }
+  .picto { width:52px; height:52px; flex:none; border-radius:50%; background:rgba(255,255,255,.18); border:3px solid #fff; display:grid; place-items:center; font-size:24px; }
+  .evt .haut b { display:block; font-size:24px; line-height:1.2; }
+  .evt .haut span { opacity:.9; font-size:15px; }
+  .pastille { display:inline-block; width:12px; height:12px; border-radius:50%; border:2px solid #fff; vertical-align:middle; margin-inline-end:6px; }
+  .evt dl { margin:0; padding:8px 16px 4px; display:grid; grid-template-columns:auto 1fr; gap:0 14px; }
+  .evt dt { color:var(--texte2); font-size:14px; padding:8px 0; border-top:1px solid var(--grisClair); }
+  .evt dd { margin:0; padding:8px 0; border-top:1px solid var(--grisClair); font-size:15px; }
+  .evt dt:first-of-type, .evt dd:first-of-type { border-top:0; }
+  .evt .bas { padding:8px 16px 16px; }
+  .ltr { direction:ltr; unicode-bidi:isolate; }
+  .ligne { display:grid; grid-template-columns:34px 1fr auto; gap:10px; align-items:start; padding:10px 0; border-top:1px solid var(--grisClair); }
+  .ligne:first-child { border-top:0; }
+  .ligne.ko { background:var(--rougeClair); border-radius:12px; padding-inline:8px; }
+  .ligne.avert { background:#FFF9EF; border-radius:12px; padding-inline:8px; }
+  .num { width:30px; height:30px; border-radius:50%; background:var(--grisClair); display:grid; place-items:center; font-size:13px; font-weight:600; }
+  .desc b { font-weight:600; }
+  .desc small { display:block; color:var(--texte2); font-size:13px; }
+  .detail { font-size:13px; margin-top:3px; }
+  .detail.ko { color:var(--rouge); } .detail.avert { color:var(--ambre); }
+  .brut { font:11px/1.4 ui-monospace, Consolas, monospace; color:var(--gris); word-break:break-all; direction:ltr; text-align:left; margin-top:4px; }
+  .puce { font-size:12px; font-weight:600; padding:3px 10px; border-radius:50px; white-space:nowrap; }
+  .puce.ok { background:var(--vertClair); color:var(--vertTexte); } .puce.ko { background:var(--rougeClair); color:var(--rouge); }
+  .cache { display:none !important; }
+  #impression { display:none; }
+  @media print {
+    body { background:#fff; } .page { display:none; } #impression { display:block; padding:12mm; font-size:12pt; }
+    #impression h1 { font-size:17pt; margin:0 0 4mm; } #impression dl { display:grid; grid-template-columns:auto 1fr; gap:2mm 6mm; }
+    #impression dt { color:#555; } #impression dd { margin:0; }
+  }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="entete">
+    <div class="logo">س</div>
+    <div><h1 data-t="titre"></h1><p data-t="sous"></p></div>
+    <div class="segment" id="langues">
+      <button data-l="ar">العربية</button><button data-l="fr">Français</button>
+    </div>
+  </div>
+
+  <div class="carte">
+    <h2 data-t="sim_titre"></h2>
+    <div class="rangee">
+      <button class="btn plein" id="simDemarrer" data-t="sim_demarrer"></button>
+      <button class="btn" id="simJournee" data-t="sim_journee" disabled></button>
+    </div>
+    <div class="grille">
+      <button class="btn sim" data-a="chute" data-t="a_chute" disabled></button>
+      <button class="btn sim" data-a="repete" data-t="a_repete" disabled></button>
+      <button class="btn sim" data-a="vu" data-t="a_vu" disabled></button>
+      <button class="btn sim" data-a="bip" data-t="a_bip" disabled></button>
+      <button class="btn sim" data-a="ferme" data-t="a_ferme" disabled></button>
+      <button class="btn sim" data-a="sos" data-t="a_sos" disabled></button>
+      <button class="btn sim" data-a="fin" data-t="a_fin" disabled></button>
+      <button class="btn sim" data-a="reboot" data-t="a_reboot" disabled></button>
+      <button class="btn sim" data-a="attaque" data-t="a_attaque" disabled></button>
+    </div>
+    <p class="note" id="simNote"></p>
+  </div>
+
+  <div class="carte">
+    <h2 data-t="lire_titre"></h2>
+    <div class="rangee">
+      <button class="btn plein" id="btnUsb" data-t="usb"></button>
+      <label class="btn" style="display:grid;place-items:center"><span data-t="fichier"></span><input id="fichier" type="file" accept=".log,.txt" class="cache"></label>
+      <button class="btn" id="btnExemple" data-t="exemple"></button>
+      <button class="btn" id="btnTelecharger" data-t="telecharger" disabled></button>
+    </div>
+    <label class="case"><input type="checkbox" id="regler" checked><span data-t="regler"></span></label>
+    <p class="note" id="noteUsb"></p>
+    <details><summary data-t="coller"></summary><textarea id="texte" spellcheck="false"></textarea></details>
+  </div>
+
+  <div class="carte">
+    <h2 data-t="cle_titre"></h2>
+    <input type="text" id="cle" spellcheck="false">
+    <div class="rangee">
+      <button class="btn" id="btnCleLog" data-t="cle_log" disabled></button>
+      <button class="btn plein" id="btnVerifier" data-t="verifier" disabled></button>
+      <button class="btn" id="btnFalsifier" data-t="falsifier" disabled></button>
+    </div>
+    <p class="note" id="noteEmpreinte"></p>
+  </div>
+
+  <div id="etat"></div>
+  <div id="blocEvts" class="cache"><h2 data-t="evts" style="font-size:17px;margin:18px 4px 10px"></h2><div class="evts" id="evts"></div></div>
+  <div id="blocLignes" class="carte cache" style="margin-top:14px"><h2 data-t="tous"></h2><div id="lignes"></div></div>
+</div>
+<div id="impression"></div>
+
+<script src="verif.js"></script>
+<script src="simulateur.js"></script>
+<script>
+(() => {
+const { DEBUT, FIN, lireTexte, verifier, evenements, empreinte, cleValide, champsMessage } = window.SanadVerif;
+
+// ---------- Texts (French and Arabic) ----------
+const T = {
+  fr: {
+    titre: 'Sanad · Registre du témoin', sous: "Vérifie que le registre des accidents n'a pas été modifié et prépare une fiche par événement.",
+    sim_titre: 'Pas de carte ? Simuler le témoin', sim_demarrer: 'Démarrer un témoin simulé', sim_journee: 'Jouer une journée',
+    a_chute: 'Ceinture 3 : glissade sans réponse', a_repete: 'Ceinture 3 : alerte répétée', a_vu: 'Cheffe : « J’y vais »',
+    a_bip: 'Cheffe : faire sonner la ceinture', a_ferme: "Cheffe : fermer l'alerte", a_sos: 'Ceinture 2 : SOS', a_fin: 'Ceinture 2 : « Ça va »',
+    a_reboot: 'Redémarrer le témoin', a_attaque: 'Attaque : effacer les 2 derniers',
+    sim_note: 'Le témoin tourne dans cette page, avec le même format et la même signature que le firmware. Sa clé est créée dans ce navigateur.',
+    sim_ok: 'Témoin simulé démarré · empreinte %s',
+    lire_titre: '1. Lire le registre', usb: 'Lire le témoin (USB)', fichier: 'Ouvrir un fichier', exemple: 'Exemple', telecharger: 'Télécharger',
+    regler: "Régler aussi l'horloge du témoin pendant la lecture USB", note_usb: 'Rien à installer. La lecture USB demande Chrome ou Edge sur un ordinateur.',
+    coller: 'Coller le texte du témoin', usb_lecture: 'Lecture du témoin…', usb_rien: "Le témoin n'a pas répondu. Vérifiez le port et réessayez.", usb_ok: 'Registre lu depuis le témoin.',
+    cle_titre: '2. Clé du témoin', cle_ph: 'Clé publique (130 caractères, commence par 04)', cle_log: 'Prendre la clé du registre',
+    verifier: 'Vérifier le registre', falsifier: 'Démo : modifier un enregistrement',
+    empreinte_note: "Empreinte de cette clé : %s. À comparer avec l'empreinte notée à la remise du témoin.",
+    ok_titre: 'Registre intact', ok_txt: '%s enregistrements, dans l’ordre, signés par le témoin %s.',
+    avert_titre: 'Enregistrements manquants', avert_txt: "Tout est signé et chaîné, mais la fin du registre a été effacée ou abîmée. Le témoin l'a signalé lui-même au démarrage.",
+    ko_titre: 'Registre modifié', ko_txt: '%s problème(s) sur %s enregistrements. Premier problème : ligne %s.',
+    vide: 'Aucun enregistrement trouvé dans le texte.', cle_ko: 'Cette clé ne peut pas être utilisée.',
+    c_texte_ok: 'Aucun texte modifié', c_texte_ko: 'Texte modifié après écriture', c_sig_ok: 'Signé par le témoin %s', c_sig_ko: 'Signature non valide',
+    c_chaine_ok: 'Chaîne complète, rien déplacé', c_chaine_ko: 'Chaîne cassée : enregistrement retiré, ajouté ou déplacé', c_manque: 'Enregistrements manquants : %s',
+    c_cle_log: "Clé prise dans le registre : comparez l'empreinte", c_autre: 'Le registre dit venir du témoin %s', c_coupe: 'Fin du texte introuvable : il est peut-être coupé',
+    evts: '3. Événements', aucun: 'Aucune glissade ni SOS dans ce registre.',
+    chute_titre: 'Elle est tombée !', sos_titre: 'SOS !', ceinture: 'Ceinture %s · %s', alerte_n: 'alerte n° %s', test: 'test',
+    premiere: 'Première alerte', recues: 'Alertes reçues', position: 'Position', sans_gps: 'pas de position GPS', carte: 'carte',
+    va_bien: 'Ouvrière : « ça va »', jy_vais: 'Cheffe : « J’y vais »', apres: '%s après la 1re alerte', sonne: 'Ceinture sonnée', fermee: 'Alerte fermée',
+    integrite: 'Intégrité', integre_ok: 'valide · témoin %s', integre_ko: 'contient des enregistrements non valides', enregs: 'Enregistrements', imprimer: 'Imprimer la fiche',
+    tous: '4. Tous les enregistrements', valide: 'Valide', non_valide: 'Non valide', inconnue: 'heure inconnue', sec: 's', min: 'min',
+    d_chute: 'Glissade · %s · alerte %s', d_sos: 'SOS · %s · alerte %s', d_fin: '%s : « ça va »', d_vu: 'Cheffe : « J’y vais » · %s',
+    d_bip: 'Cheffe : sonnerie · %s', d_ferme: 'Alerte fermée · %s', d_radio: 'Message radio', d_boot: 'Démarrage du témoin (n° %s)', d_cle: ' · nouvelle clé',
+    d_heure: 'Horloge réglée (%s)', ordinateur: 'ordinateur', d_trou: 'Le témoin signale un problème dans son registre', d_illisible: 'Ligne illisible', d_gps: ' · position GPS',
+    e_illisible: 'Ligne illisible (abîmée ou à moitié écrite)', e_hash: 'Texte modifié après écriture', e_signature: 'Pas signé par ce témoin',
+    e_chaine: 'Chaîne cassée : un enregistrement avant a été retiré, ajouté ou déplacé',
+    w_debut: "Le registre commence à l'enregistrement %s, pas 1.", w_un: 'Enregistrement %s manquant.', w_plusieurs: 'Enregistrements %s à %s manquants.',
+    w_ordre: 'Le n° %s vient après le n° %s.', w_trou: 'Problème signalé au démarrage : %s', w_nouvelle_cle: 'Le témoin a créé une nouvelle clé ici.',
+    w_simule: 'Message simulé (test), pas reçu par radio.', w_sans_heure: "Sans heure : seul l'ordre est connu.",
+    g_missing: 'enregistrements effacés (dernier écrit %s, dernier dans le fichier %s)', g_incomplete: 'ligne à moitié écrite (coupure de courant)', g_unreadable: 'fin du fichier illisible',
+    p_titre: 'Sanad · Fiche d’événement',
+    p_intro: "Projet pour appuyer une déclaration d'accident du travail (CNSS), établi à partir du registre d'un témoin Sanad indépendant. Il appuie une déclaration ; ce n'est pas une preuve légale automatique. Les données appartiennent à l'ouvrière et ne sont partagées qu'avec son accord.",
+    p_verif: 'Vérifié le %s UTC.', p_accord: "Accord de l'ouvrière", p_visa: 'Vu par (ISST / médecine du travail)',
+    couleurs: ['bleu', 'violet', 'orange', 'rose', 'turquoise', 'jaune', 'marron', 'gris'],
+  },
+  ar: {
+    titre: 'سند · سجل الشاهد', sous: 'يتحقق من أن سجل الحوادث لم يُغيَّر، ويُعدّ ورقة لكل حادثة.',
+    sim_titre: 'لا يوجد جهاز؟ محاكاة الشاهد', sim_demarrer: 'تشغيل شاهد بالمحاكاة', sim_journee: 'تشغيل يوم عمل',
+    a_chute: 'الحزام 3: انزلاق دون رد', a_repete: 'الحزام 3: تكرار الإنذار', a_vu: 'رئيسة الفريق: «أنا قادمة»',
+    a_bip: 'رئيسة الفريق: رنّ الحزام', a_ferme: 'رئيسة الفريق: إغلاق الإنذار', a_sos: 'الحزام 2: نجدة', a_fin: 'الحزام 2: «لا بأس»',
+    a_reboot: 'إعادة تشغيل الشاهد', a_attaque: 'هجوم: حذف آخر تسجيلين',
+    sim_note: 'الشاهد يعمل داخل هذه الصفحة بنفس صيغة وتوقيع البرنامج الثابت. مفتاحه يُنشأ في هذا المتصفح.',
+    sim_ok: 'تم تشغيل الشاهد بالمحاكاة · البصمة %s',
+    lire_titre: '1. قراءة السجل', usb: 'قراءة الشاهد (USB)', fichier: 'فتح ملف', exemple: 'مثال', telecharger: 'تنزيل',
+    regler: 'ضبط ساعة الشاهد أيضًا أثناء القراءة عبر USB', note_usb: 'لا حاجة لتثبيت أي شيء. القراءة عبر USB تتطلب Chrome أو Edge على حاسوب.',
+    coller: 'لصق نص الشاهد', usb_lecture: 'جارٍ قراءة الشاهد…', usb_rien: 'لم يردّ الشاهد. تحقّق من المنفذ وأعد المحاولة.', usb_ok: 'تمت قراءة السجل من الشاهد.',
+    cle_titre: '2. مفتاح الشاهد', cle_ph: 'المفتاح العمومي (130 حرفًا، يبدأ بـ 04)', cle_log: 'استعمال مفتاح السجل',
+    verifier: 'التحقق من السجل', falsifier: 'عرض: تغيير تسجيل',
+    empreinte_note: 'بصمة هذا المفتاح: %s. قارنها بالبصمة المسجّلة عند تسليم الشاهد.',
+    ok_titre: 'السجل سليم', ok_txt: '%s تسجيلات، بالترتيب، موقّعة من الشاهد %s.',
+    avert_titre: 'تسجيلات ناقصة', avert_txt: 'كل التسجيلات موقّعة ومتسلسلة، لكن نهاية السجل حُذفت أو تلفت. نبّه الشاهد إلى ذلك بنفسه عند التشغيل.',
+    ko_titre: 'السجل مُعدَّل', ko_txt: '%s مشكلة في %s تسجيلات. أول مشكلة: السطر %s.',
+    vide: 'لا يوجد أي تسجيل في النص.', cle_ko: 'لا يمكن استعمال هذا المفتاح.',
+    c_texte_ok: 'لم يُغيَّر أي نص', c_texte_ko: 'نص غُيّر بعد كتابته', c_sig_ok: 'موقّع من الشاهد %s', c_sig_ko: 'توقيع غير صالح',
+    c_chaine_ok: 'السلسلة كاملة، لا شيء نُقل', c_chaine_ko: 'السلسلة مقطوعة: تسجيل حُذف أو أُضيف أو نُقل', c_manque: 'تسجيلات ناقصة: %s',
+    c_cle_log: 'المفتاح مأخوذ من السجل: قارن البصمة', c_autre: 'السجل يذكر أنه من الشاهد %s', c_coupe: 'نهاية النص غير موجودة: قد يكون مقطوعًا',
+    evts: '3. الحوادث', aucun: 'لا انزلاق ولا نجدة في هذا السجل.',
+    chute_titre: 'سقطت!', sos_titre: 'نجدة!', ceinture: 'الحزام %s · %s', alerte_n: 'الإنذار رقم %s', test: 'تجربة',
+    premiere: 'أول إنذار', recues: 'إنذارات مستلمة', position: 'الموقع', sans_gps: 'لا يوجد موقع GPS', carte: 'الخريطة',
+    va_bien: 'العاملة: «لا بأس»', jy_vais: 'رئيسة الفريق: «أنا قادمة»', apres: 'بعد %s من أول إنذار', sonne: 'رنّ الحزام', fermee: 'أُغلق الإنذار',
+    integrite: 'السلامة', integre_ok: 'صالح · الشاهد %s', integre_ko: 'يحتوي على تسجيلات غير صالحة', enregs: 'التسجيلات', imprimer: 'طباعة الورقة',
+    tous: '4. كل التسجيلات', valide: 'صالح', non_valide: 'غير صالح', inconnue: 'وقت غير معروف', sec: 'ث', min: 'د',
+    d_chute: 'انزلاق · %s · الإنذار %s', d_sos: 'نجدة · %s · الإنذار %s', d_fin: '%s: «لا بأس»', d_vu: 'رئيسة الفريق: «أنا قادمة» · %s',
+    d_bip: 'رئيسة الفريق: رنّ · %s', d_ferme: 'أُغلق الإنذار · %s', d_radio: 'رسالة لاسلكية', d_boot: 'تشغيل الشاهد (رقم %s)', d_cle: ' · مفتاح جديد',
+    d_heure: 'ضبط الساعة (%s)', ordinateur: 'الحاسوب', d_trou: 'الشاهد يبلّغ عن مشكلة في سجله', d_illisible: 'سطر غير مقروء', d_gps: ' · موقع GPS',
+    e_illisible: 'سطر غير مقروء (تالف أو مكتوب جزئيًا)', e_hash: 'نص غُيّر بعد كتابته', e_signature: 'غير موقّع من هذا الشاهد',
+    e_chaine: 'السلسلة مقطوعة: تسجيل قبله حُذف أو أُضيف أو نُقل',
+    w_debut: 'السجل يبدأ بالتسجيل %s وليس 1.', w_un: 'التسجيل %s ناقص.', w_plusieurs: 'التسجيلات من %s إلى %s ناقصة.',
+    w_ordre: 'الرقم %s يأتي بعد الرقم %s.', w_trou: 'مشكلة نُبّه إليها عند التشغيل: %s', w_nouvelle_cle: 'أنشأ الشاهد مفتاحًا جديدًا هنا.',
+    w_simule: 'رسالة بالمحاكاة (تجربة)، لم تُستقبل لاسلكيًا.', w_sans_heure: 'بدون وقت: الترتيب فقط معروف.',
+    g_missing: 'تسجيلات محذوفة (آخر مكتوب %s، آخر في الملف %s)', g_incomplete: 'سطر مكتوب جزئيًا (انقطاع الكهرباء)', g_unreadable: 'نهاية الملف غير مقروءة',
+    p_titre: 'سند · ورقة حادثة',
+    p_intro: 'مسودة لدعم التصريح بحادث شغل (الصندوق الوطني للضمان الاجتماعي)، أُعدّت من سجل شاهد سند مستقل. تدعم التصريح ولا تُعدّ دليلًا قانونيًا تلقائيًا. البيانات ملك للعاملة ولا تُشارك إلا بموافقتها.',
+    p_verif: 'تم التحقق في %s UTC.', p_accord: 'موافقة العاملة', p_visa: 'اطّلع عليه (معهد الصحة والسلامة المهنية / طب الشغل)',
+    couleurs: ['الأزرق', 'البنفسجي', 'البرتقالي', 'الوردي', 'الفيروزي', 'الأصفر', 'البني', 'الرمادي'],
+  },
+};
+const COULEURS = ['#378ADD', '#7F77DD', '#D85A30', '#D4537E', '#1D9E75', '#B07A10', '#8B5A2B', '#5F5E5A'];
+let langue = 'fr';
+try { langue = localStorage.getItem('sanad-langue') || 'fr'; } catch (e) {}
+const t = (k, ...a) => { let s = T[langue][k] ?? k; for (const x of a) s = s.replace('%s', x); return s; };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fp = (x) => `<span class="empreinte">${esc(x)}</span>`;
+const indexCouleur = (id) => (((Number(id) - 1) % 8) + 8) % 8;
+const ceinture = (id) => t('ceinture', id, T[langue].couleurs[indexCouleur(id)]);
+const pastille = (id) => `<span class="pastille" style="background:${COULEURS[indexCouleur(id)]}"></span>`;
+const heure = (utc) => (!utc || utc === '-' ? t('inconnue') : `<span class="ltr">${utc.replace('T', ' ').replace('Z', '')} UTC</span>`);
+const duree = (a, b) => {
+  if (!a || !b || a.utc === '-' || b.utc === '-') return null;
+  const s = Math.round((Date.parse(b.utc) - Date.parse(a.utc)) / 1000);
+  return s < 60 ? `${s} ${t('sec')}` : `${Math.floor(s / 60)} ${t('min')} ${String(s % 60).padStart(2, '0')} ${t('sec')}`;
+};
+
+// ---------- State ----------
+let cleDuLog = null, cleTapee = false, dernier = null;
+
+function appliquerLangue() {
+  document.documentElement.lang = langue;
+  document.documentElement.dir = langue === 'ar' ? 'rtl' : 'ltr';
+  document.title = t('titre');
+  document.querySelectorAll('[data-t]').forEach((e) => (e.textContent = t(e.dataset.t)));
+  document.querySelectorAll('#langues button').forEach((b) => b.classList.toggle('actif', b.dataset.l === langue));
+  $('cle').placeholder = t('cle_ph');
+  if (!temoin) $('simNote').textContent = t('sim_note');
+  else $('simNote').innerHTML = t('sim_ok', fp(temoin.empreinte));
+  $('noteUsb').textContent = t('note_usb');
+  majEmpreinte();
+  if (dernier) afficher();
+}
+
+async function majEmpreinte() {
+  const c = $('cle').value.trim().toLowerCase();
+  $('noteEmpreinte').innerHTML = t('empreinte_note', fp(cleValide(c) ? await empreinte(c) : '-'));
+  const txt = $('texte').value.trim();
+  $('btnTelecharger').disabled = !txt;
+  $('btnVerifier').disabled = $('btnFalsifier').disabled = !txt || !cleValide(c);
+  $('btnCleLog').disabled = !cleDuLog;
+}
+
+async function charger(texte) {
+  $('texte').value = texte;
+  const lu = lireTexte(texte);
+  cleDuLog = lu.cle && cleValide(lu.cle) ? lu.cle : null;
+  if (cleDuLog && (!cleTapee || !cleValide($('cle').value))) $('cle').value = cleDuLog;
+  await majEmpreinte();
+  if (cleValide($('cle').value)) await lancer();
+}
+
+async function lancer() {
+  const lu = lireTexte($('texte').value);
+  if (!lu.lignes.length) { $('etat').innerHTML = `<div class="etat ko"><h3>${t('vide')}</h3></div>`; return; }
+  const cle = $('cle').value.trim().toLowerCase();
+  let res;
+  try { res = await verifier(lu.lignes, cle); } catch (e) { $('etat').innerHTML = `<div class="etat ko"><h3>${t('cle_ko')}</h3></div>`; return; }
+  dernier = { res, lu, cle, fp: await empreinte(cle), fpLog: lu.cle && cleValide(lu.cle) ? await empreinte(lu.cle) : null };
+  afficher();
+}
+
+// ---------- Display ----------
+function decrire(r) {
+  if (r.message === undefined) return t('d_illisible');
+  const m = r.message;
+  if (r.origine === 'WITNESS') {
+    const c = champsMessage(m);
+    if (m.startsWith('BOOT')) return t('d_boot', c.N) + (c.NEW_KEY ? t('d_cle') : '');
+    if (m.startsWith('TIME')) return t('d_heure', c.SRC === 'GPS' ? 'GPS' : t('ordinateur'));
+    if (m.startsWith('GAP')) return t('d_trou');
+    return m;
+  }
+  const c = champsMessage(m);
+  const b = c.ID ? ceinture(c.ID) : '';
+  if (c.TYPE === 'CHUTE') return t('d_chute', b, c.N) + (c.FIX === '1' ? t('d_gps') : '');
+  if (c.TYPE === 'SOS') return t('d_sos', b, c.N) + (c.FIX === '1' ? t('d_gps') : '');
+  if (c.TYPE === 'FIN') return t('d_fin', b);
+  if (c.CMD === 'VU') return t('d_vu', b);
+  if (c.CMD === 'BIP') return t('d_bip', b);
+  if (c.CMD === 'FERME') return t('d_ferme', b);
+  return t('d_radio');
+}
+
+function texteTrou(detail) {
+  const parts = [];
+  const m = /MISSING_RECORDS;LAST_WRITTEN=(\d+);LAST_IN_FILE=(\d+)/.exec(detail);
+  if (m) parts.push(t('g_missing', m[1], m[2]));
+  if (detail.includes('INCOMPLETE_LINE')) parts.push(t('g_incomplete'));
+  if (detail.includes('UNREADABLE_END')) parts.push(t('g_unreadable'));
+  return parts.join(' · ') || detail;
+}
+
+function texteAvert(a) {
+  switch (a.code) {
+    case 'debut': return t('w_debut', a.seq);
+    case 'manquants': return a.de === a.a ? t('w_un', a.de) : t('w_plusieurs', a.de, a.a);
+    case 'ordre': return t('w_ordre', a.seq, a.prec);
+    case 'trou_temoin': return t('w_trou', texteTrou(a.detail));
+    case 'nouvelle_cle': return t('w_nouvelle_cle');
+    case 'simule': return t('w_simule');
+    case 'sans_heure': return t('w_sans_heure');
+  }
+  return a.code;
+}
+
+function afficher() {
+  const { res, lu, cle, fp: f, fpLog } = dernier;
+  const r = res.resume;
+  const tous = res.resultats;
+  const a = (code) => tous.some((x) => x.erreurs.includes(code));
+  const manquants = tous.flatMap((x) => x.avertissements).filter((w) => w.code === 'manquants')
+    .map((w) => (w.de === w.a ? w.de : `${w.de}–${w.a}`));
+  const trou = manquants.length || tous.some((x) => x.avertissements.some((w) => w.code === 'trou_temoin'));
+  const verifs = [
+    [a('hash') || a('illisible') ? 'ko' : 'ok', a('hash') || a('illisible') ? t('c_texte_ko') : t('c_texte_ok')],
+    [a('signature') ? 'ko' : 'ok', a('signature') ? t('c_sig_ko') : t('c_sig_ok', fp(f))],
+    [a('chaine') ? 'ko' : 'ok', a('chaine') ? t('c_chaine_ko') : t('c_chaine_ok')],
+  ];
+  if (manquants.length) verifs.push(['avert', t('c_manque', manquants.join(', '))]);
+  if (cleDuLog && cle === cleDuLog) verifs.push(['avert', t('c_cle_log')]);
+  if (fpLog && lu.cle !== cle) verifs.push(['avert', t('c_autre', fp(fpLog))]);
+  if (!lu.complet) verifs.push(['avert', t('c_coupe')]);
+  const ico = { ok: '✓', ko: '✕', avert: '!' };
+  const [classe, titre, texte] = r.erreurs ? ['ko', t('ko_titre'), t('ko_txt', r.erreurs, r.total, r.premiereErreur)]
+    : trou ? ['avert', t('avert_titre'), t('avert_txt')] : ['ok', t('ok_titre'), t('ok_txt', r.total, fp(f))];
+  $('etat').innerHTML = `<div class="etat ${classe}"><h3>${titre}</h3><p>${texte}</p><ul class="verif">${
+    verifs.map(([c, x]) => `<li><span class="ico ${c}">${ico[c]}</span><span>${x}</span></li>`).join('')}</ul></div>`;
+
+  // events
+  const evts = evenements(tous);
+  $('blocEvts').classList.remove('cache');
+  $('evts').innerHTML = evts.length ? evts.map((e, i) => carteEvt(e, i, f)).join('') : `<div class="carte note">${t('aucun')}</div>`;
+  document.querySelectorAll('button.imprimer').forEach((b) => b.addEventListener('click', () => imprimer(evts[Number(b.dataset.i)], f)));
+
+  // records
+  $('blocLignes').classList.remove('cache');
+  $('lignes').innerHTML = tous.map((x) => {
+    const c = x.erreurs.length ? 'ko' : x.avertissements.length ? 'avert' : '';
+    const det = x.erreurs.map((e) => `<div class="detail ko">${t('e_' + e)}</div>`).join('') +
+      x.avertissements.map((w) => `<div class="detail avert">${esc(texteAvert(w))}</div>`).join('');
+    return `<div class="ligne ${c}"><div class="num">${esc(x.seq ?? '?')}</div>
+      <div class="desc"><b>${esc(decrire(x))}</b><small>${heure(x.utc)}${x.origine === 'LORA' ? ` · <span class="ltr">${x.rssi} dBm</span>` : ''}</small>${det}
+      <div class="brut">${esc(x.message ?? x.texte)}</div></div>
+      <span class="puce ${x.erreurs.length ? 'ko' : 'ok'}">${x.erreurs.length ? t('non_valide') : t('valide')}</span></div>`;
+  }).join('');
+}
+
+function lignesEvt(e, f) {
+  const pos = e.position
+    ? `<span class="ltr">${e.position.lat.toFixed(6)}, ${e.position.lon.toFixed(6)}</span> · <a href="https://www.openstreetmap.org/?mlat=${e.position.lat}&mlon=${e.position.lon}#map=18/${e.position.lat}/${e.position.lon}" target="_blank" rel="noopener">${t('carte')}</a>`
+    : t('sans_gps');
+  const quand = (m, avecDuree) => (m ? heure(m.utc) + (avecDuree && duree(e.debut, m) ? ` · ${t('apres', duree(e.debut, m))}` : '') : '—');
+  return [
+    [t('premiere'), quand(e.debut)], [t('recues'), e.recus], [t('position'), pos], [t('va_bien'), quand(e.fin, true)],
+    [t('jy_vais'), quand(e.vu, true)], [t('sonne'), e.bips.length ? e.bips.map((b) => quand(b)).join('<br>') : '—'],
+    [t('fermee'), quand(e.ferme, true)],
+    [t('integrite'), e.integre ? t('integre_ok', fp(f)) : `<b style="color:var(--rouge)">${t('integre_ko')}</b>`],
+    [t('enregs'), `<span class="ltr">${e.enregistrements.join(', ')}</span>`],
+  ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
+}
+
+function carteEvt(e, i, f) {
+  const chute = e.type === 'CHUTE';
+  return `<div class="evt"><div class="haut${e.simule ? ' test' : ''}"><div class="picto"${chute ? '' : ' style="font-size:14px;font-weight:700"'}>${chute ? '!' : 'SOS'}</div>
+    <div><b>${chute ? t('chute_titre') : t('sos_titre')}</b><span>${pastille(e.id)}${esc(ceinture(e.id))} · ${t('alerte_n', esc(e.n))}${e.simule ? ` · ${t('test')}` : ''}</span></div></div>
+    <dl>${lignesEvt(e, f)}</dl>
+    <div class="bas"><button class="btn large imprimer" data-i="${i}">${t('imprimer')}</button></div></div>`;
+}
+
+function imprimer(e, f) {
+  $('impression').setAttribute('dir', langue === 'ar' ? 'rtl' : 'ltr');
+  $('impression').innerHTML = `<h1>${t('p_titre')}</h1>
+    <p><b>${e.type === 'CHUTE' ? t('chute_titre') : t('sos_titre')}</b> · ${esc(ceinture(e.id))} · ${t('alerte_n', esc(e.n))}</p>
+    <p>${t('p_intro')}</p><dl>${lignesEvt(e, f)}</dl>
+    <p>${t('p_verif', new Date().toISOString().replace('T', ' ').slice(0, 16))}</p>
+    <p style="margin-top:20mm">${t('p_accord')} : ____________________ &nbsp;&nbsp; ${t('p_visa')} : ____________________</p>`;
+  window.print();
+}
+
+// ---------- USB (Web Serial) ----------
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+async function lireUsb() {
+  if (!('serial' in navigator)) return;
+  let port;
+  try { port = await navigator.serial.requestPort(); await port.open({ baudRate: 115200 }); } catch (e) { return; }
+  $('noteUsb').textContent = t('usb_lecture');
+  try {
+    await port.setSignals({ dataTerminalReady: false, requestToSend: false }).catch(() => {});
+    await pause(1500);
+    const w = port.writable.getWriter();
+    await w.write(new TextEncoder().encode(($('regler').checked ? `\nt ${Math.floor(Date.now() / 1000)}\n` : '\n') + 'l\n'));
+    w.releaseLock();
+    const rd = port.readable.getReader();
+    const dec = new TextDecoder();
+    let recu = '';
+    const limite = Date.now() + 30000;
+    while (Date.now() < limite) {
+      const l = await Promise.race([rd.read(), pause(2000).then(() => ({ attente: true }))]);
+      if (l.attente) { if (recu.includes(FIN)) break; continue; }
+      if (l.done) break;
+      recu += dec.decode(l.value, { stream: true });
+      if (recu.includes(FIN)) break;
+    }
+    await rd.cancel().catch(() => {});
+    rd.releaseLock();
+    const a = recu.lastIndexOf(DEBUT);
+    if (a < 0) $('noteUsb').textContent = t('usb_rien');
+    else { const b = recu.indexOf(FIN, a); await charger(recu.slice(a, b >= 0 ? b + FIN.length : undefined) + '\n'); $('noteUsb').textContent = t('usb_ok'); }
+  } finally { await port.close().catch(() => {}); }
+}
+
+// ---------- Simulated witness ----------
+let temoin = null;
+const champ = { lat: 36.6853, lon: 10.2915 };
+const position = () => `LAT=${(champ.lat + (Math.random() - 0.5) / 500).toFixed(6)};LON=${(champ.lon + (Math.random() - 0.5) / 500).toFixed(6)};FIX=1`;
+let n3 = 0, n2 = 0, pos3 = '';
+async function action(a, secondes = 0) {
+  temoin.avancer(secondes);
+  switch (a) {
+    case 'chute': n3 = temoin.nouvelleAlerte(3); pos3 = position(); await temoin.radio(`ID=3;TYPE=CHUTE;N=${n3};${pos3}`); break;
+    case 'repete': if (n3) await temoin.radio(`ID=3;TYPE=CHUTE;N=${n3};${pos3}`); break;
+    case 'vu': if (n3) await temoin.radio(`ID=3;CMD=VU;N=${n3}`); break;
+    case 'bip': if (n3) await temoin.radio('ID=3;CMD=BIP'); break;
+    case 'ferme': if (n3) await temoin.radio(`ID=3;CMD=FERME;N=${n3}`); break;
+    case 'sos': n2 = temoin.nouvelleAlerte(2); await temoin.radio(`ID=2;TYPE=SOS;N=${n2};FIX=0`); break;
+    case 'fin': if (n2) await temoin.radio(`ID=2;TYPE=FIN;N=${n2}`); break;
+    case 'reboot': await temoin.redemarrer(); break;
+    case 'attaque': await temoin.effacerFinPuisRedemarrer(2); break;
+  }
+  await charger(temoin.texte());
+}
+
+// ---------- Buttons ----------
+document.querySelectorAll('#langues button').forEach((b) => b.addEventListener('click', () => {
+  langue = b.dataset.l;
+  try { localStorage.setItem('sanad-langue', langue); } catch (e) {}
+  appliquerLangue();
+}));
+$('simDemarrer').addEventListener('click', async () => {
+  temoin = await new window.SanadSimulateur.TemoinSimule().demarrer();
+  n3 = n2 = 0; cleTapee = false; $('cle').value = '';
+  await charger(temoin.texte());
+  document.querySelectorAll('button.sim, #simJournee').forEach((b) => (b.disabled = false));
+  $('simNote').innerHTML = t('sim_ok', fp(temoin.empreinte));
+});
+document.querySelectorAll('button.sim').forEach((b) => b.addEventListener('click', () => action(b.dataset.a)));
+$('simJournee').addEventListener('click', async () => {
+  $('simJournee').disabled = true;
+  for (const [a, s] of [['chute', 15], ['repete', 10], ['vu', 3], ['bip', 2], ['ferme', 95], ['sos', 600], ['fin', 4]]) { await action(a, s); await pause(700); }
+  $('simJournee').disabled = false;
+});
+if (!('serial' in navigator)) $('btnUsb').disabled = true;
+$('btnUsb').addEventListener('click', lireUsb);
+$('fichier').addEventListener('change', async (ev) => { const f = ev.target.files[0]; if (f) await charger(await f.text()); });
+$('btnExemple').addEventListener('click', () => charger($('exempleTexte').textContent.trim() + '\n'));
+$('btnTelecharger').addEventListener('click', () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([$('texte').value], { type: 'text/plain' }));
+  a.download = `sanad-registre-${new Date().toISOString().slice(0, 10)}.txt`;
+  a.click(); URL.revokeObjectURL(a.href);
+});
+$('btnCleLog').addEventListener('click', async () => { $('cle').value = cleDuLog; await majEmpreinte(); });
+$('btnVerifier').addEventListener('click', lancer);
+$('btnFalsifier').addEventListener('click', async () => {
+  const lignes = $('texte').value.split('\n');
+  let i = lignes.findIndex((l) => l.includes('|LORA|') && /LAT=\d+\.\d/.test(l));
+  if (i >= 0) lignes[i] = lignes[i].replace(/LAT=(\d+)\.(\d)/, (m, a, b) => `LAT=${a}.${(Number(b) + 1) % 10}`);
+  else { i = lignes.findIndex((l) => l.includes('|LORA|') && /N=\d+/.test(l)); if (i < 0) return; lignes[i] = lignes[i].replace(/N=(\d+)/, (m, a) => `N=${Number(a) + 1}`); }
+  $('texte').value = lignes.join('\n');
+  await lancer();
+});
+$('texte').addEventListener('input', () => { cleDuLog = lireTexte($('texte').value).cle; majEmpreinte(); });
+$('cle').addEventListener('input', () => { cleTapee = true; majEmpreinte(); });
+appliquerLangue();
+})();
+</script>
+<script type="text/plain" id="exempleTexte">
+=== SANAD LOG BEGIN ===
+KEY=04988a8b82bc4e44ad7d114aff998b3f0d1bebaa323c4247cf71854cba2d1cf9aab6702d68d5251901b03da3c5fe1bd2c62498087e19371d2d82089dfeb001f81f
+FINGERPRINT=11c9b0354dcf7834
+SANAD1|1|-|NONE|1|300|0|0.0|WITNESS|BOOT;N=1;KEY=11c9b0354dcf7834;LORA=OK;NEW_KEY|0000000000000000000000000000000000000000000000000000000000000000|619718ce43d7fd3574e0b2731220bb8f917bda73fea695a101c8b2ca821f8579|09fc79682850a0685cb95ffb11da3ab1b0f8e39badc5ef822c038c6bf5e544a3aad548389ccbc1ae58c8d6e57bf3f9f7b24b830d48ae328a5b7b15241dfbe15b
+SANAD1|2|2026-12-10T17:00:00Z|PC|1|310|0|0.0|WITNESS|TIME;SRC=PC|619718ce43d7fd3574e0b2731220bb8f917bda73fea695a101c8b2ca821f8579|55686d115c7d1cc6bc875c97db76e5a9a0348fbac78bb3f4a5324bbeab3ae50d|97ad9807916f0934aa4d19a0c5ce490e1a761c7fd4f45d4d6b06f70e5b5fc66a7d2833aef05dc9a9b0ce23b005dbee3bbed986fe5d6ce3be5d7ea6786f0fe2d8
+SANAD1|3|2026-12-10T17:00:15Z|PC|1|15360|-60|9.5|LORA|ID=3;TYPE=CHUTE;N=12;LAT=36.843738;LON=10.168125;FIX=1|55686d115c7d1cc6bc875c97db76e5a9a0348fbac78bb3f4a5324bbeab3ae50d|d649927562bb7768bb8b7ecaf907c76f3446a2709809c04e7c13f5ce340938d9|18b5e63762e5c6f8781c1f476abbcdac707dba27c2456579f50e73ced0e34c3a6cb124d9590eb7fe2699b18cab5dfcd61a33a4b0b681df6234d9ed0b7402de19
+SANAD1|4|2026-12-10T17:00:25Z|PC|1|25360|-60|9.5|LORA|ID=3;TYPE=CHUTE;N=12;LAT=36.843738;LON=10.168125;FIX=1|d649927562bb7768bb8b7ecaf907c76f3446a2709809c04e7c13f5ce340938d9|d053cbc0fe46308a76d918a4d17133ea1a3eb5b56b4f898008e6f751271a0fbf|f79219ac63cfb78a91d6f818d76235f16b8e3bdc205161b739f42a805af108fc377291e1b91d8facbd3afb0f403213a2652295ad64898af4cbd8ab26f10f5a04
+SANAD1|5|2026-12-10T17:00:28Z|PC|1|28360|-60|9.5|LORA|ID=3;CMD=VU;N=12|d053cbc0fe46308a76d918a4d17133ea1a3eb5b56b4f898008e6f751271a0fbf|e0498f5da551a58f82fb83e2fc0ed88d9b008101dc9db71e2f20682c77d5baa1|768dcfa6243047ab2077b389e73963ac64f3a75cdaace18c4a5ad5ae767862732eb22cb6d1cf65b30b448e61d27b4932382eb798c003356795b4a95f2334b28f
+SANAD1|6|2026-12-10T17:00:30Z|PC|1|30360|-60|9.5|LORA|ID=3;CMD=BIP|e0498f5da551a58f82fb83e2fc0ed88d9b008101dc9db71e2f20682c77d5baa1|f64f7a4348fb9ddf41570fd2bfd8e2a781a2006cfb8e7628bb5168bd389ec372|c511a2efabed9c06151d56e8a66bb764d8bc07dade27c0b3a9280af6d1507c865609c0ade9858ee425d7a6e72ef8b3e474835462c5f137f5c80fe7cc6d3a0591
+SANAD1|7|2026-12-10T17:02:05Z|PC|1|125360|-60|9.5|LORA|ID=3;CMD=FERME;N=12|f64f7a4348fb9ddf41570fd2bfd8e2a781a2006cfb8e7628bb5168bd389ec372|c48b7a5a6e761aba190c160885fa3c31203823e776f18803168cd9726b57a12f|fd5b11840797417c856ed43029daac7844cee2c29752c17f66ca14bd41ac04bbcd1d04ded44eeaa209730066b9aba1f87ad773bedd0a3d3a532d85034ebe7401
+SANAD1|8|2026-12-10T17:12:05Z|PC|1|725360|-60|9.5|LORA|ID=2;TYPE=SOS;N=4;FIX=0|c48b7a5a6e761aba190c160885fa3c31203823e776f18803168cd9726b57a12f|4d578305a90f2093c44de16a3c1c550568bbad792bb92a212b9744ed4cab0a4e|c4a15dd459f22ea171661c42e01654a7bac4e71ee23f292083734d354d94fad86e0a1763c90caaf30021cc2ddb239922e8e21ca8b243224201277aa58e885e5c
+SANAD1|9|2026-12-10T17:12:09Z|PC|1|729360|-60|9.5|LORA|ID=2;TYPE=FIN;N=4|4d578305a90f2093c44de16a3c1c550568bbad792bb92a212b9744ed4cab0a4e|ccb073ed966c4ea47e9d6e5c691e0fa3140245f6818405f66ce51c552024ba9f|03cf19eeeefe79349f443510071841b007eb3fa5363ea7c9a5e5aef527db4ad60df2e4c00515fcd91b8e4f01c71ae0f719599888fa7cb2f9cd047f2827ffdd01
+SANAD1|10|2026-12-10T17:12:11Z|PC|1|731360|0|0.0|SIM|ID=5;TYPE=CHUTE;N=1;FIX=0|ccb073ed966c4ea47e9d6e5c691e0fa3140245f6818405f66ce51c552024ba9f|7865df2bc4a4709d51be798dddfd62e78cf5bf13941eb7c22c9cf04d5929c2c1|4060b16808f28004fb4c40244bd5eff8caf55f9e8499b921b2507608e7d7758b198e2b6a61b4524a67c964ed9fb7ebe2e1cc9cb43f13a86bb47f12d2b5168197
+SANAD1|11|-|NONE|2|300|0|0.0|WITNESS|BOOT;N=2;KEY=11c9b0354dcf7834;LORA=OK|7865df2bc4a4709d51be798dddfd62e78cf5bf13941eb7c22c9cf04d5929c2c1|1a83e79b931cf8a673e5509846ee9dfa5ecec812d0b171593d1e293243e80f01|1d3cea0fc0022023259f954b83c865e59f67964f2ccc81baa9d5fec39794390bb86a76310173cd304b3be5002eea88cc28f06f6e35dd5d9e1afa1263be0cba65
+=== SANAD LOG END ===
+</script>
+</body>
+</html>
